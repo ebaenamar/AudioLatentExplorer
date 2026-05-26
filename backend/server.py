@@ -25,10 +25,22 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Detect device (CUDA, MPS for Apple Silicon, or CPU)
+if torch.cuda.is_available():
+    device = "cuda"
+    print("🚀 Using NVIDIA GPU (CUDA)")
+elif torch.backends.mps.is_available():
+    device = "mps"
+    print("🍎 Using Apple Silicon GPU (MPS)")
+else:
+    device = "cpu"
+    print("⚠️  Using CPU (slower)")
+
 # Load MusicGen model
 print("Loading MusicGen model...")
 model = MusicGen.get_pretrained('facebook/musicgen-small')  # Use 'small' for faster inference
-print("✓ Model loaded!")
+model = model.to(device)
+print(f"✓ Model loaded on {device}!")
 
 # Output directory
 OUTPUT_DIR = Path("outputs")
@@ -86,9 +98,9 @@ async def interpolate_audio(
     wav_a = wav_a[:, :min_length]
     wav_b = wav_b[:, :min_length]
     
-    # Add batch dimension
-    wav_a = wav_a.unsqueeze(0)  # [1, 1, samples]
-    wav_b = wav_b.unsqueeze(0)
+    # Add batch dimension and move to device
+    wav_a = wav_a.unsqueeze(0).to(device)  # [1, 1, samples]
+    wav_b = wav_b.unsqueeze(0).to(device)
     
     with torch.no_grad():
         # 1. ENCODE: audio → latent space
@@ -170,7 +182,9 @@ async def health_check():
     return {
         "status": "healthy",
         "model": "facebook/musicgen-small",
-        "device": "cuda" if torch.cuda.is_available() else "cpu"
+        "device": device,
+        "mps_available": torch.backends.mps.is_available(),
+        "cuda_available": torch.cuda.is_available()
     }
 
 
