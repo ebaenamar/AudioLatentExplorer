@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: audio-latent-explorer
+    env: static
+    buildCommand: npm install
+    staticPublishPath: .
+    headers:
+      - path: /*
+        name: Cross-Origin-Embedder-Policy
+        value: require-corp
+      - path: /*
+        name: Cross-Origin-Opener-Policy
+        value: same-origin
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

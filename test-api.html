@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Test</title>
+    <style>
+        body {
+            font-family: monospace;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        button {
+            padding: 10px 20px;
+            margin: 10px 5px;
+            cursor: pointer;
+        }
+        .log {
+            background: #f5f5f5;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            white-space: pre-wrap;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .success { color: green; }
+        .error { color: red; }
+    </style>
+</head>
+<body>
+    <h1>API Integration Test</h1>
+    
+    <div>
+        <h2>HuggingFace CLAP Test</h2>
+        <button onclick="testTextEmbedding()">Test Text Embedding</button>
+        <button onclick="testAudioEmbedding()">Test Audio Embedding</button>
+        <div id="hf-log" class="log"></div>
+    </div>
+
+    <div>
+        <h2>Replicate Stable Audio Test</h2>
+        <button onclick="testStableAudio()">Test Audio Generation</button>
+        <div id="replicate-log" class="log"></div>
+    </div>
+
+    <script src="api-backend.js"></script>
+    <script>
+        const api = new AudioModelAPI();
+        
+        function log(elementId, message, isError = false) {
+            const el = document.getElementById(elementId);
+            const timestamp = new Date().toLocaleTimeString();
+            const className = isError ? 'error' : 'success';
+            el.innerHTML += `<div class="${className}">[${timestamp}] ${message}</div>`;
+            el.scrollTop = el.scrollHeight;
+        }
+
+        async function testTextEmbedding() {
+            const logId = 'hf-log';
+            log(logId, 'Testing text embedding for "sparse sound"...');
+            
+            try {
+                const embedding = await api.getTextEmbedding('sparse sound');
+                log(logId, `✓ Success! Embedding dimension: ${embedding.length || 'unknown'}`);
+                log(logId, `First 5 values: ${JSON.stringify(embedding.slice(0, 5))}`);
+            } catch (error) {
+                log(logId, `✗ Error: ${error.message}`, true);
+                console.error('Full error:', error);
+            }
+        }
+
+        async function testAudioEmbedding() {
+            const logId = 'hf-log';
+            log(logId, 'Testing audio embedding...');
+            log(logId, 'Loading sample audio file...');
+            
+            try {
+                // Load a sample audio file
+                const response = await fetch('audios/car-horn.wav');
+                const blob = await response.blob();
+                
+                log(logId, `Audio loaded: ${blob.size} bytes`);
+                log(logId, 'Sending to HuggingFace API...');
+                
+                const embedding = await api.getAudioEmbedding(blob);
+                log(logId, `✓ Success! Embedding dimension: ${embedding.length || 'unknown'}`);
+                log(logId, `First 5 values: ${JSON.stringify(embedding.slice(0, 5))}`);
+            } catch (error) {
+                log(logId, `✗ Error: ${error.message}`, true);
+                console.error('Full error:', error);
+            }
+        }
+
+        async function testStableAudio() {
+            const logId = 'replicate-log';
+            log(logId, 'Testing Stable Audio generation...');
+            log(logId, 'Prompt: "sparse drum beat"');
+            log(logId, 'This may take 10-30 seconds...');
+            
+            try {
+                const audioUrl = await api.generateAudio('sparse drum beat', 5);
+                log(logId, `✓ Success! Audio generated: ${audioUrl}`);
+                log(logId, 'Playing audio...');
+                
+                const audio = new Audio(audioUrl);
+                audio.play();
+            } catch (error) {
+                log(logId, `✗ Error: ${error.message}`, true);
+                console.error('Full error:', error);
+            }
+        }
+    </script>
+</body>
+</html>

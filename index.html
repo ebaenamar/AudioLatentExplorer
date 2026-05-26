@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audio Latent Space Explorer</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Audio Latent Space Explorer</h1>
+            <p class="subtitle">Interactive exploration of audio embeddings in high-dimensional space</p>
+        </header>
+
+        <main>
+            <!-- Upload Section -->
+            <section class="upload-section">
+                <div class="upload-area" id="uploadArea">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                    <p>Drop audio files here or click to upload</p>
+                    <p class="hint">WAV, MP3, OGG supported</p>
+                    <input type="file" id="fileInput" multiple accept="audio/*" hidden>
+                </div>
+                <button id="loadExamplesBtn" class="load-examples-btn">Load Example Sounds</button>
+                <div class="file-list" id="fileList"></div>
+            </section>
+
+            <!-- Tabs -->
+            <div class="tabs">
+                <button class="tab active" data-tab="moment-a">Moment A — Semantic Navigation</button>
+                <button class="tab" data-tab="moment-b">Moment B — Generative Interpolation</button>
+            </div>
+
+            <!-- Moment A -->
+            <section id="moment-a" class="tab-content active">
+                <div class="query-section">
+                    <div class="embedding-toggle">
+                        <label class="toggle-label">
+                            <input type="checkbox" id="useRealCLAP" class="toggle-checkbox">
+                            <span class="toggle-switch"></span>
+                            <span class="toggle-text">
+                                <span class="method-name">Simple Features</span>
+                                <span class="method-description">Browser-based (instant)</span>
+                            </span>
+                        </label>
+                    </div>
+                    <input 
+                        type="text" 
+                        id="queryInput" 
+                        placeholder="dark and tense"
+                        class="query-input"
+                    >
+                    <div class="preset-buttons">
+                        <button class="preset-btn" data-query="melodic">melodic</button>
+                        <button class="preset-btn" data-query="rhythmic">rhythmic</button>
+                        <button class="preset-btn" data-query="harmonic">harmonic</button>
+                        <button class="preset-btn" data-query="percussive">percussive</button>
+                        <button class="preset-btn" data-query="electronic">electronic</button>
+                    </div>
+                </div>
+                <div class="visualization">
+                    <canvas id="mapCanvas"></canvas>
+                    <div id="tooltip" class="tooltip"></div>
+                    <div class="legend">
+                        <div class="legend-item">
+                            <div class="legend-circle" style="width: 28px; height: 28px; background: rgb(253, 231, 37);"></div>
+                            <span>Most Similar (large, yellow)</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-circle" style="width: 16px; height: 16px; background: rgb(68, 1, 84);"></div>
+                            <span>Least Similar (small, purple)</span>
+                        </div>
+                        <div class="legend-note">
+                            💡 Points reorder left-to-right by similarity when you type a query
+                        </div>
+                        <div class="legend-note" style="border-top: none; padding-top: 4px;">
+                            🔊 Click any point to play its audio
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Moment B -->
+            <section id="moment-b" class="tab-content">
+                <div class="interpolation-controls">
+                    <div class="sound-selectors">
+                        <div class="selector-group">
+                            <label>Sound A</label>
+                            <div style="display: flex; gap: 8px;">
+                                <select id="soundA" class="sound-select" style="flex: 1;"></select>
+                                <button id="playSoundA" class="play-btn" title="Play Sound A">▶️</button>
+                            </div>
+                        </div>
+                        <div class="selector-group">
+                            <label>Sound B</label>
+                            <div style="display: flex; gap: 8px;">
+                                <select id="soundB" class="sound-select" style="flex: 1;"></select>
+                                <button id="playSoundB" class="play-btn" title="Play Sound B">▶️</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="slider-group">
+                        <label>Interpolation (0 = A, 1 = B)</label>
+                        <input type="range" id="interpolationSlider" min="0" max="100" value="50" class="slider">
+                        <span id="sliderValue">0.50</span>
+                    </div>
+                    <div class="method-selector">
+                        <label class="method-option">
+                            <input type="radio" name="interpolationMethod" value="crossfade" checked>
+                            <div class="method-info">
+                                <span class="method-name">Time-Domain Crossfade</span>
+                                <span class="method-description">Simple amplitude mixing (not latent space)</span>
+                            </div>
+                        </label>
+                        <label class="method-option">
+                            <input type="radio" name="interpolationMethod" value="spectral">
+                            <div class="method-info">
+                                <span class="method-name">Spectral Interpolation</span>
+                                <span class="method-description">Frequency-domain (pre-computed files)</span>
+                            </div>
+                        </label>
+                        <label class="method-option">
+                            <input type="radio" name="interpolationMethod" value="latent">
+                            <div class="method-info">
+                                <span class="method-name">⚠️ Text-Based Generation (API)</span>
+                                <span class="method-description">MusicGen from text prompts (not from your audio files)</span>
+                            </div>
+                        </label>
+                    </div>
+                    <button id="generateBtn" class="generate-btn">Generate</button>
+                </div>
+                <div class="audio-output">
+                    <div id="waveform"></div>
+                    <audio id="audioPlayer" controls></audio>
+                    <button id="stopAudio" class="stop-btn">⏹️ Stop All Audio</button>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <p><strong>Architecture:</strong> Web Audio API · ONNX Runtime · D3.js</p>
+            <p><strong>Models:</strong> Audio embeddings via browser-based inference</p>
+            <p style="font-size: 0.75rem; opacity: 0.6;">v7.0 - TRUE Latent Space via API ✨</p>
+        </footer>
+    </div>
+
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script src="latent-interpolation.js?v=7.1"></script>
+    <script type="module" src="clap-transformers.js?v=7.1"></script>
+    <script type="module" src="app-transformers.js?v=7.1"></script>
+</body>
+</html>

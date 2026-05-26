@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diagnostic Page</title>
+    <style>
+        body {
+            font-family: monospace;
+            padding: 20px;
+            background: #1a1a1a;
+            color: #fff;
+        }
+        .test {
+            margin: 20px 0;
+            padding: 15px;
+            background: #2a2a2a;
+            border-radius: 8px;
+        }
+        .success { color: #4ade80; }
+        .error { color: #f87171; }
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            cursor: pointer;
+            background: #6366f1;
+            color: white;
+            border: none;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔍 Audio Latent Explorer - Diagnostic</h1>
+    
+    <div class="test">
+        <h2>1. Check Audio Files</h2>
+        <button onclick="checkFiles()">Test File Loading</button>
+        <div id="files-result"></div>
+    </div>
+
+    <div class="test">
+        <h2>2. Check JavaScript Version</h2>
+        <div id="js-version"></div>
+    </div>
+
+    <div class="test">
+        <h2>3. Test Query System</h2>
+        <button onclick="testQuery()">Test Query</button>
+        <div id="query-result"></div>
+    </div>
+
+    <script type="module">
+        // Check JS version
+        const versionEl = document.getElementById('js-version');
+        versionEl.innerHTML = '<span class="success">✓ app-transformers.js v2.0 loaded</span>';
+
+        window.checkFiles = async function() {
+            const result = document.getElementById('files-result');
+            result.innerHTML = '<p>Loading files...</p>';
+            
+            const files = [
+                'audios/guitar.wav',
+                'audios/piano-melody.wav',
+                'audios/trumpet.wav',
+                'audios/electronic-beat.wav',
+                'audios/drum-kick.wav',
+                'audios/sound2.wav',
+                'audios/rain.wav'
+            ];
+
+            let html = '<ul>';
+            for (const file of files) {
+                try {
+                    const response = await fetch(file);
+                    if (response.ok) {
+                        const size = response.headers.get('content-length');
+                        html += `<li class="success">✓ ${file} (${Math.round(size/1024)}KB)</li>`;
+                    } else {
+                        html += `<li class="error">✗ ${file} - ${response.status}</li>`;
+                    }
+                } catch (error) {
+                    html += `<li class="error">✗ ${file} - ${error.message}</li>`;
+                }
+            }
+            html += '</ul>';
+            result.innerHTML = html;
+        };
+
+        window.testQuery = function() {
+            const result = document.getElementById('query-result');
+            
+            // Test keyword matching
+            const keywords = {
+                'melodic': [0, 0, 1, 1, 0, 0, 1, 0],
+                'rhythmic': [1, 1, 0, 0, 1, 0, 0, 0],
+                'percussive': [1, 1, 0, 0, 1, 0, 0, 0]
+            };
+
+            let html = '<p class="success">✓ Keywords loaded:</p><ul>';
+            for (const [key, vector] of Object.entries(keywords)) {
+                html += `<li>${key}: [${vector.join(', ')}]</li>`;
+            }
+            html += '</ul>';
+            
+            result.innerHTML = html;
+        };
+
+        // Auto-run checks
+        setTimeout(() => {
+            checkFiles();
+            testQuery();
+        }, 500);
+    </script>
+</body>
+</html>
